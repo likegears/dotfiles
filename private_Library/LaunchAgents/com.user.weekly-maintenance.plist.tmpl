@@ -3,22 +3,24 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.user.daily-maintenance</string>
+    <string>com.user.weekly-maintenance</string>
     <key>ProgramArguments</key>
     <array>
-        <string>{{ .chezmoi.homeDir }}/.local/bin/daily-maintenance</string>
+        <string>{{ .chezmoi.homeDir }}/.local/bin/weekly-maintenance</string>
     </array>
     <key>StartCalendarInterval</key>
     <dict>
+        <key>Weekday</key>
+        <integer>1</integer>
         <key>Hour</key>
-        <integer>9</integer>
+        <integer>4</integer>
         <key>Minute</key>
         <integer>0</integer>
     </dict>
     <key>StandardOutPath</key>
-    <string>/tmp/daily-maintenance.log</string>
+    <string>/tmp/weekly-maintenance.log</string>
     <key>StandardErrorPath</key>
-    <string>/tmp/daily-maintenance.log</string>
+    <string>/tmp/weekly-maintenance.log</string>
     <key>Nice</key>
     <integer>10</integer>
     <key>ProcessType</key>

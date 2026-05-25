@@ -1,10 +1,13 @@
 #!/bin/bash
-# Daily maintenance — brew upgrade + bookmark sync + future tasks
+# Weekly maintenance — brew upgrade + bookmark sync + chezmoi auto-commit
+# Runs Mon 04:00 to avoid colliding with daytime remote sessions
+# (Homebrew portable-ruby upgrades trigger macOS App Management popups
+#  that break remote control software via Secure Event Input.)
 set -euo pipefail
 
-LOG="/tmp/daily-maintenance.log"
+LOG="/tmp/weekly-maintenance.log"
 echo "========================================" >> "$LOG"
-echo "$(date): Starting daily maintenance" >> "$LOG"
+echo "$(date): Starting weekly maintenance" >> "$LOG"
 
 BREW_BIN=""
 if [ -x /opt/homebrew/bin/brew ]; then
@@ -29,7 +32,20 @@ if [ -n "$BREW_BIN" ]; then
 
   OUTDATED_CASKS=$("$BREW_BIN" outdated --greedy --cask --quiet 2>/dev/null || true)
 
+  OUTDATED_FORMULAE=$("$BREW_BIN" outdated --formula --quiet 2>/dev/null || true)
   "$BREW_BIN" upgrade --greedy >> "$LOG" 2>&1
+
+  # Restart brew services for upgraded formulae
+  if [ -n "$OUTDATED_FORMULAE" ]; then
+    RUNNING_SERVICES=$("$BREW_BIN" services list 2>/dev/null | awk '$2 == "started" {print $1}')
+    for svc in $RUNNING_SERVICES; do
+      if echo "$OUTDATED_FORMULAE" | grep -qw "$svc"; then
+        echo "$(date): Restarting service $svc after upgrade" >> "$LOG"
+        sudo "$BREW_BIN" services restart "$svc" >> "$LOG" 2>&1 || true
+      fi
+    done
+  fi
+
   "$BREW_BIN" cleanup >> "$LOG" 2>&1
 else
   OUTDATED_CASKS=""
@@ -51,7 +67,7 @@ if [ -n "$OUTDATED_CASKS" ]; then
     APP=$("$BREW_BIN" info --cask "$cask" 2>/dev/null | grep -o '/Applications/.*\.app' | head -1)
     [ -z "$APP" ] && continue
     APP_NAME=$(basename "$APP" .app)
-    if pgrep -xq "$APP_NAME" 2>/dev/null; then
+    if osascript -e "tell application \"System Events\" to (name of processes) contains \"$APP_NAME\"" 2>/dev/null | grep -q "true"; then
       RESTART_LIST="$RESTART_LIST\n• $APP_NAME"
       RESTART_APPS="$RESTART_APPS|$APP"
     fi
@@ -101,7 +117,7 @@ if [ -d "$CHEZMOI_SRC" ]; then
   if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
     echo "$(date): Committing chezmoi changes" >> "$LOG"
     git add -A >> "$LOG" 2>&1
-    git commit -m "daily: auto-sync $(date +%Y-%m-%d)" >> "$LOG" 2>&1 || true
+    git commit -m "weekly: auto-sync $(date +%Y-%m-%d)" >> "$LOG" 2>&1 || true
     git push origin main >> "$LOG" 2>&1 || true
     git push gitea main >> "$LOG" 2>&1 || true
   fi
