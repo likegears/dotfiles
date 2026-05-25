@@ -38,6 +38,8 @@ brew "gemini-cli"
 brew "gh"
 # Distributed revision control system
 brew "git"
+# Syntax-highlighting pager for git and diff output
+brew "git-delta"
 # Git extension for versioning large files
 brew "git-lfs"
 # GitHub Model Context Protocol server for AI tools
@@ -50,12 +52,18 @@ brew "googleworkspace-cli"
 brew "helix"
 # Tools and libraries to manipulate images in select formats
 brew "imagemagick"
+# Lightweight and flexible command-line JSON processor
+brew "jq"
 # Lazier way to manage everything docker
 brew "lazydocker"
 # Simple terminal UI for git commands
 brew "lazygit"
+# LLM inference in C/C++
+brew "llama.cpp"
 # Curses-based tool for viewing and analyzing log files
 brew "lnav"
+# Clone of ls with colorful output, file type icons, and more
+brew "lsd"
 # Package manager for the Lua programming language
 brew "luarocks"
 # Mac App Store command-line interface
@@ -72,8 +80,6 @@ brew "mysql-client"
 brew "neovim"
 # Modern shell for the GitHub era
 brew "nushell"
-# Create, run, and share large language models (LLMs)
-brew "ollama"
 # Package management made easy
 brew "pixi"
 # Fast, disk space efficient package manager
@@ -130,12 +136,8 @@ cask "anki"
 cask "antigravity"
 # Web browser focusing on privacy
 cask "brave-browser"
-# Web debugging Proxy application
-cask "charles"
 # OpenAI's official ChatGPT desktop app
 cask "chatgpt"
-# Desktop client that supports multiple LLM providers
-cask "cherry-studio"
 # Another Mihomo GUI
 cask "clash-party"
 # Anthropic's official Claude AI desktop app
@@ -158,8 +160,6 @@ cask "cursor-cli"
 cask "discord"
 # AI chat assistant
 cask "doubao"
-# Calendar software
-cask "fantastical"
 # Project management software
 cask "feishu"
 # Collaborative team software
@@ -176,18 +176,20 @@ cask "ghostty"
 cask "github"
 # Web browser
 cask "google-chrome"
+# Native desktop AI assistant from Google
+cask "google-gemini"
 # Tool for multi-language users
 cask "input-source-pro"
 # JetBrains tools manager
 cask "jetbrains-toolbox"
-# File archiver
-cask "keka"
 # Find shortcuts for any installed application
 cask "keyclu"
 # Finds, learns and remembers keyboard shortcuts
 cask "keycue"
 # App to manage software development and track bugs
-cask "linear-linear"
+cask "linear"
+# Discover, download, and run local LLMs
+cask "lm-studio"
 # Software for Logitech devices
 cask "logi-options+"
 # Modern GUI for Redis
@@ -206,12 +208,8 @@ cask "onyx"
 cask "openvpn-connect"
 # Replacement for Docker Desktop
 cask "orbstack"
-# Desktop virtualization software
-cask "parallels"
 # Used to access context-specific actions when text is selected
 cask "popclip"
-# Collaboration platform for API development
-cask "postman"
 # Sound, video and lighting control
 cask "qlab"
 # Control your tools with a few keystrokes
@@ -228,8 +226,6 @@ cask "rustdesk"
 cask "screen-studio"
 # Collection of apps available by subscription
 cask "setapp"
-# Sound and audio controller
-cask "soundsource"
 # Music streaming service
 cask "spotify"
 # Rime input method engine

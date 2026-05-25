@@ -1,7 +1,7 @@
 // ── Theme ────────────────────────────────────
 // Custom catppuccin with boosted green for transparent backgrounds
 // Set dynamically via zj() wrapper (auto dark/light detection)
-theme "catppuccin-mocha-vivid"
+theme "catppuccin-frappe-vivid"
 
 themes {
     catppuccin-mocha-vivid {

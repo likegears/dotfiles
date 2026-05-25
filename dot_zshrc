@@ -18,6 +18,7 @@ PATH="$PATH:./"
 #set default editor
 export EDITOR="nvim"
 export VISUAL="zed"
+export SUDO_EDITOR="nvim"
 
 if [[ "$OSTYPE" == darwin* ]]; then
   export SSH_AUTH_SOCK=~/Library/Group\ Containers/2BUA8C4S2C.com.1password/t/agent.sock
@@ -33,6 +34,11 @@ export PATH="$HOME/.local/bin:$PATH"
 # wget XDG alias
 alias wget='wget --hsts-file="$XDG_STATE_HOME/wget/hsts"'
 alias cc='claude --dangerously-skip-permissions'
+alias ls='lsd'
+alias l='lsd -l'
+alias la='lsd -A'
+alias ll='lsd -lA'
+alias lt='lsd --tree'
 
 # ── Secrets from 1Password ────────────────────
 [ -f "$XDG_CONFIG_HOME/env.secrets" ] && source "$XDG_CONFIG_HOME/env.secrets"

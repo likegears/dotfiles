@@ -94,6 +94,11 @@ PATH="$PATH:./"
 # ── Aliases ──────────────────────────────────
 alias cc='claude --dangerously-skip-permissions'
 alias wget='wget --hsts-file="$XDG_STATE_HOME/wget/hsts"'
+alias ls='lsd'
+alias l='lsd -l'
+alias la='lsd -A'
+alias ll='lsd -lA'
+alias lt='lsd --tree'
 
 # ── Secrets from 1Password ───────────────────
 [ -f "$XDG_CONFIG_HOME/env.secrets" ] && source "$XDG_CONFIG_HOME/env.secrets"

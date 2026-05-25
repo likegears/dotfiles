@@ -1,7 +1,7 @@
 # ── Theme ─────────────────────────────────────
 # Alacritty doesn't auto-detect dark/light, use theme-switch.sh
 [general]
-import = ["~/.config/alacritty/catppuccin-frappe.toml"]
+import = ["~/.config/alacritty/catppuccin-latte.toml"]
 
 # ── Font ──────────────────────────────────────
 [font]

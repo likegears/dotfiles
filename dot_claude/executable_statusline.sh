@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -eo pipefail
 
 # ╔══════════════════════════════════════════════╗
 # ║  Claude Code Statusline — Gruvbox Powerline  ║
@@ -12,6 +12,7 @@ input=$(cat)
 # ── Gruvbox Dark palette (24-bit true color) ──
 RST=$'\033[0m'
 BOLD=$'\033[1m'
+DIM=$'\033[2m'
 FG0=$'\033[38;2;251;241;199m'         # #fbf1c7
 
 BG_MAG=$'\033[48;2;177;98;134m'       # #b16286
@@ -19,35 +20,43 @@ BG_ORA=$'\033[48;2;214;93;14m'        # #d65d0e
 BG_YEL=$'\033[48;2;215;153;33m'       # #d79921
 BG_AQU=$'\033[48;2;104;157;106m'      # #689d6a
 BG_BLU=$'\033[48;2;69;133;136m'       # #458588
+BG_RED=$'\033[48;2;204;36;29m'        # #cc241d
+BG_GRN=$'\033[48;2;152;151;26m'       # #98971a
 BG_BG3=$'\033[48;2;102;92;84m'        # #665c54
+BG_BG2=$'\033[48;2;80;73;69m'         # #504945
 
 FG_MAG=$'\033[38;2;177;98;134m'
 FG_ORA=$'\033[38;2;214;93;14m'
 FG_YEL=$'\033[38;2;215;153;33m'
 FG_AQU=$'\033[38;2;104;157;106m'
 FG_BLU=$'\033[38;2;69;133;136m'
+FG_RED=$'\033[38;2;204;36;29m'
+FG_GRN=$'\033[38;2;152;151;26m'
 FG_BG3=$'\033[38;2;102;92;84m'
+FG_BG2=$'\033[38;2;80;73;69m'
 
 SEP=''  # U+E0B0 Powerline right arrow
 
-# ── Parse JSON (single jq call) ──────────────
-DATA=$(echo "$input" | jq -r '[
-  (.model.display_name // "Claude"),
-  (.workspace.project_dir // .workspace.current_dir // ""),
-  (.context_window.used_percentage // 0 | floor | tostring),
-  (.cost.total_cost_usd // 0 | tostring),
-  (.cost.total_duration_ms // 0 | tostring),
-  (.cost.total_lines_added // 0 | tostring),
-  (.cost.total_lines_removed // 0 | tostring),
-  (.workspace.current_dir // ""),
-  (.agent.name // ""),
-  (.worktree.name // "")
-] | join("\t")' 2>/dev/null) || DATA=$'Claude\t\t0\t0\t0\t0\t0\t\t\t'
+# ── Parse JSON (individual jq calls for reliability) ──
+j() { echo "$input" | jq -r "$1 // \"$2\"" 2>/dev/null || echo "$2"; }
 
-IFS=$'\t' read -r MODEL PROJECT_DIR CTX_PCT COST DUR_MS LINES_ADD LINES_DEL CWD AGENT WORKTREE <<< "$DATA"
-
-: "${MODEL:=Claude}" "${PROJECT_DIR:=}" "${CTX_PCT:=0}" "${COST:=0}" "${DUR_MS:=0}"
-: "${LINES_ADD:=0}" "${LINES_DEL:=0}" "${CWD:=}" "${AGENT:=}" "${WORKTREE:=}"
+MODEL=$(j '.model.display_name' 'Claude')
+PROJECT_DIR=$(j '.workspace.project_dir' '')
+CWD=$(j '.workspace.current_dir' '')
+CTX_PCT=$(echo "$input" | jq -r '.context_window.used_percentage // 0 | floor' 2>/dev/null || echo 0)
+COST=$(j '.cost.total_cost_usd' '0')
+DUR_MS=$(j '.cost.total_duration_ms' '0')
+LINES_ADD=$(j '.cost.total_lines_added' '0')
+LINES_DEL=$(j '.cost.total_lines_removed' '0')
+AGENT=$(j '.agent.name' '')
+WORKTREE=$(j '.worktree.name' '')
+RATE_5H=$(echo "$input" | jq -r '.rate_limits.five_hour.used_percentage // -1' 2>/dev/null || echo -1)
+RATE_5H_RESET=$(j '.rate_limits.five_hour.resets_at' '0')
+IN_TOKENS=$(j '.context_window.total_input_tokens' '0')
+OUT_TOKENS=$(j '.context_window.total_output_tokens' '0')
+CACHE_TOKENS=$(j '.context_window.current_usage.cache_read_input_tokens' '0')
+OUT_STYLE=$(j '.output_style.name' '')
+API_DUR_MS=$(j '.cost.total_api_duration_ms' '0')
 
 # Project name (basename)
 PROJECT="${PROJECT_DIR##*/}"
@@ -65,6 +74,28 @@ else
   DUR_FMT="${DUR_SEC}s"
 fi
 
+API_DUR_SEC=$(( API_DUR_MS / 1000 ))
+if (( API_DUR_SEC >= 60 )); then
+  API_DUR_FMT="$((API_DUR_SEC / 60))m$((API_DUR_SEC % 60))s"
+else
+  API_DUR_FMT="${API_DUR_SEC}s"
+fi
+
+# Format token counts (K/M)
+fmt_tokens() {
+  local n=$1
+  if (( n >= 1000000 )); then
+    printf '%.1fM' "$(echo "scale=1; $n/1000000" | bc)"
+  elif (( n >= 1000 )); then
+    printf '%.1fK' "$(echo "scale=1; $n/1000" | bc)"
+  else
+    echo "$n"
+  fi
+}
+IN_FMT=$(fmt_tokens "$IN_TOKENS")
+OUT_FMT=$(fmt_tokens "$OUT_TOKENS")
+CACHE_FMT=$(fmt_tokens "$CACHE_TOKENS")
+
 # Context bar — 10 chars
 (( CTX_PCT > 100 )) && CTX_PCT=100
 FILLED=$((CTX_PCT / 10))
@@ -73,6 +104,16 @@ BAR=""
 (( FILLED > 0 )) && BAR+=$(printf "%${FILLED}s" | tr ' ' '█')
 (( EMPTY  > 0 )) && BAR+=$(printf "%${EMPTY}s"  | tr ' ' '░')
 
+# Rate limit reset countdown
+RATE_RESET_FMT=""
+if (( RATE_5H_RESET > 0 )); then
+  NOW=$(date +%s)
+  DIFF=$(( RATE_5H_RESET - NOW ))
+  if (( DIFF > 0 )); then
+    RATE_RESET_FMT=" $((DIFF/3600))h$((DIFF%3600/60))m"
+  fi
+fi
+
 # Git branch
 GIT_BR=""
 if [ -n "$CWD" ]; then
@@ -80,14 +121,11 @@ if [ -n "$CWD" ]; then
 fi
 
 # ── Dynamic Powerline builder ────────────────
-# Tracks previous segment's fg-color so separators chain correctly
-# even when intermediate segments are skipped.
 out=""
-PREV_FG=""  # fg matching previous segment's bg (for  separator)
+PREV_FG=""
 
 emit() {
   local bg="$1" fg="$2" content="$3"
-  # draw separator from previous segment into this one
   if [ -n "$PREV_FG" ]; then
     out+="${PREV_FG}${bg}${SEP}${RST}"
   fi
@@ -99,28 +137,59 @@ end_bar() {
   [ -n "$PREV_FG" ] && out+="${PREV_FG}${SEP}${RST}"
 }
 
+# ── Compute visible width of a segment (strip ANSI) ──
+strip_ansi() { printf '%s' "$1" | sed $'s/\033\[[0-9;]*m//g'; }
+
 # ── Emit segments (skip empty ones) ──────────
 
-# Always: Model (magenta)
-emit "$BG_MAG" "$FG_MAG" "${BOLD} 󰚩 ${MODEL} "
+# Collect all segments as (bg fg content) tuples
+SEGS=()
+seg() { SEGS+=("$1|$2|$3"); }
 
-# Always: Project directory (orange) — identifies which Claude instance
-emit "$BG_ORA" "$FG_ORA" " ${PROJECT} "
+# Model + output style (magenta)
+if [ -n "$OUT_STYLE" ] && [ "$OUT_STYLE" != "default" ]; then
+  FG_DIM=$'\033[38;2;220;210;190m'
+  seg "$BG_MAG" "$FG_MAG" "${BOLD} 󰚩 ${MODEL} ${RST}${BG_MAG}${FG_DIM}${OUT_STYLE} "
+else
+  seg "$BG_MAG" "$FG_MAG" "${BOLD} 󰚩 ${MODEL} "
+fi
 
-# Always: Context % (yellow)
-emit "$BG_YEL" "$FG_YEL" " ${BAR} ${CTX_PCT}% "
+# Project (orange)
+seg "$BG_ORA" "$FG_ORA" " ${PROJECT} "
 
-# Cost (aqua) — skip if $0.00
+# Context % (yellow)
+seg "$BG_YEL" "$FG_YEL" " ${BAR} ${CTX_PCT}% "
+
+# Rate limits (red if >80%, green if available)
+RATE_5H_INT=${RATE_5H%.*}
+if (( RATE_5H_INT >= 0 )); then
+  if (( RATE_5H_INT >= 80 )); then
+    seg "$BG_RED" "$FG_RED" " 󰓅 ${RATE_5H_INT}%${RATE_RESET_FMT} "
+  else
+    seg "$BG_GRN" "$FG_GRN" " 󰓅 ${RATE_5H_INT}% "
+  fi
+fi
+
+# Tokens: in / out / cache (aqua)
+if (( IN_TOKENS > 0 || OUT_TOKENS > 0 )); then
+  TOK_SEG=" 󰘍 ${IN_FMT}↑${OUT_FMT}"
+  (( CACHE_TOKENS > 0 )) && TOK_SEG+=" 󰅒 ${CACHE_FMT}"
+  seg "$BG_AQU" "$FG_AQU" "${TOK_SEG} "
+fi
+
+# Cost (blue)
 if [ "$COST_FMT" != "0.00" ]; then
-  emit "$BG_AQU" "$FG_AQU" "  \$${COST_FMT} "
+  seg "$BG_BLU" "$FG_BLU" "  \$${COST_FMT} "
 fi
 
-# Duration (blue) — skip if 0s
+# Duration: total + API wait (bg3)
 if (( DUR_SEC > 0 )); then
-  emit "$BG_BLU" "$FG_BLU" "  ${DUR_FMT} "
+  DUR_SEG="  ${DUR_FMT}"
+  (( API_DUR_SEC > 0 )) && DUR_SEG+=" 󱎫 ${API_DUR_FMT}"
+  seg "$BG_BG3" "$FG_BG3" "${DUR_SEG} "
 fi
 
-# Lines / Git / Agent (bg3) — conditional, combined
+# Lines / Git / Agent (bg2)
 TAIL=""
 if (( LINES_ADD > 0 || LINES_DEL > 0 )); then
   TAIL=" +${LINES_ADD}/-${LINES_DEL}"
@@ -133,8 +202,53 @@ elif [ -n "$GIT_BR" ]; then
   TAIL+="  ${GIT_BR}"
 fi
 if [ -n "$TAIL" ]; then
-  emit "$BG_BG3" "$FG_BG3" "${TAIL} "
+  seg "$BG_BG2" "$FG_BG2" "${TAIL} "
 fi
 
-end_bar
-printf '%s' "$out"
+# ── Measure total width and decide layout ─────
+TERM_W="${COLUMNS:-$(tput cols 2>/dev/null || echo 120)}"
+TOTAL_W=0
+for s in "${SEGS[@]}"; do
+  content="${s#*|*|}"
+  # Rough visible width: strip escape codes
+  vis=$(strip_ansi "$content")
+  TOTAL_W=$(( TOTAL_W + ${#vis} + 1 ))  # +1 for separator
+done
+
+if (( TOTAL_W <= TERM_W )); then
+  # Single line — fits
+  for s in "${SEGS[@]}"; do
+    IFS='|' read -r bg fg content <<< "$s"
+    emit "$bg" "$fg" "$content"
+  done
+  end_bar
+  printf '%s' "$out"
+else
+  # Two lines — split at midpoint
+  MID=$(( ${#SEGS[@]} / 2 ))
+  # Try to split after rate limits / before tokens
+  for i in "${!SEGS[@]}"; do
+    content="${SEGS[$i]#*|*|}"
+    if [[ "$content" == *"󰘍"* ]]; then
+      MID=$i; break
+    fi
+  done
+
+  # Line 1
+  for (( i=0; i<MID; i++ )); do
+    IFS='|' read -r bg fg content <<< "${SEGS[$i]}"
+    emit "$bg" "$fg" "$content"
+  done
+  end_bar
+  printf '%s\n' "$out"
+
+  # Line 2
+  out=""
+  PREV_FG=""
+  for (( i=MID; i<${#SEGS[@]}; i++ )); do
+    IFS='|' read -r bg fg content <<< "${SEGS[$i]}"
+    emit "$bg" "$fg" "$content"
+  done
+  end_bar
+  printf '%s' "$out"
+fi
