@@ -1,0 +1,25 @@
+# Existing
+**/.claude/settings.local.json
+.ropeproject
+
+# macOS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+.AppleDouble
+.LSOverride
+
+# Editor temp
+*.swp
+*.swo
+*~
+.netrwhist
+\#*\#
+.\#*
+
+# IDE caches
+.idea/
+.vscode/
+*.iml
