@@ -156,7 +156,6 @@ detect_env_vars = ['!TMUX', "SSH_CLIENT", "SSH_TTY", "SSH_CONNECTION"]
 format = '[$ssh_symbol$hostname ]($style)'
 style = "bold bg:color_orange fg:color_fg0"
 disabled = false
-aliases = { "192.168.1.77" = "4090" }
 
 [sudo]
 disabled = false
@@ -338,15 +337,21 @@ format = '[[ $symbol$project ](fg:#83a598 bg:color_bg3)]($style)'
 
 [status]
 disabled = false
-map_symbol = false
+map_symbol = true
 recognize_signal_code = true
+# Render each pipeline exit code once; keep successful stages visible as 0.
 pipestatus = true
+pipestatus_format = '[ $pipestatus ]($style)'
+pipestatus_segment_format = '[$status( $signal_name)]($style)'
+pipestatus_separator = ' | '
+style = 'bold red bg:color_bg3'
+success_style = 'fg:color_fg0 bg:color_bg3'
 symbol = '󰅗 '
 not_found_symbol = '󰍉 '
 not_executable_symbol = '󰌧 '
 sigint_symbol = '󰜺 '
 signal_symbol = '󱐋 '
-format = '[ $symbol$common_meaning$signal_name$maybe_int ](bold red bg:color_bg3)'
+format = '[ $symbol$common_meaning$signal_name$maybe_int ]($style)'
 
 [jobs]
 disabled = false

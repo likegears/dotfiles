@@ -1,29 +1,8 @@
-# ── Starship ──────────────────────────────────
-mkdir ($nu.data-dir | path join "vendor/autoload")
-starship init nu | save -f ($nu.data-dir | path join "vendor/autoload/starship.nu")
-
-# ── Catppuccin theme ──────────────────────────
-source ~/.config/nushell/themes/catppuccin_mocha.nu
-
-# ── Cargo ─────────────────────────────────────
-source ~/.config/nushell/cargo-env.nu
-
-# ── Secrets from 1Password ───────────────────
-source ~/.config/nushell/env.secrets.nu
-
-# ── Aliases ───────────────────────────────────
-alias cc = claude --dangerously-skip-permissions
-
-# ── Catppuccin flavor detection ───────────────
-def _catppuccin_flavor [] {
-    if (sys host | get name) == "Darwin" {
-        let result = (do { ^defaults read -g AppleInterfaceStyle } | complete)
-        if $result.exit_code == 0 and ($result.stdout | str trim) == "Dark" { "frappe" } else { "latte" }
-    } else {
-        "frappe"
-    }
+if not (which starship | is-empty) {
+  mkdir ($nu.data-dir | path join "vendor/autoload")
+  starship init nu | save -f ($nu.data-dir | path join "vendor/autoload/starship.nu")
 }
-
+def _catppuccin_flavor [] { "frappe" }
 # ── fzf catppuccin theme ─────────────────────
 def --env _set_fzf_theme [] {
     let flavor = (_catppuccin_flavor)
@@ -35,22 +14,8 @@ def --env _set_fzf_theme [] {
 }
 _set_fzf_theme
 
-# ── Zellij with auto theme ───────────────────
-def --wrapped zj [...args] {
-    let theme = if (sys host | get name) == "Darwin" {
-        let result = (do { ^defaults read -g AppleInterfaceStyle } | complete)
-        if $result.exit_code == 0 and ($result.stdout | str trim) == "Dark" {
-            "catppuccin-mocha-vivid"
-        } else {
-            "catppuccin-frappe-vivid"
-        }
-    } else {
-        "catppuccin-mocha-vivid"
-    }
-    do { ^zellij options --theme $theme } | complete | ignore
-    ^zellij ...$args
-}
 
+def --wrapped zj [...args] { ^zellij --theme catppuccin-mocha-vivid ...$args }
 # ── Lazygit with auto theme ──────────────────
 def --wrapped lg [...args] {
     let f = (_catppuccin_flavor)
@@ -66,16 +31,5 @@ def --wrapped lzd [...args] {
     ^lazydocker ...$args
 }
 
-# ── btop with auto theme ─────────────────────
-def --wrapped bt [...args] {
-    let f = (_catppuccin_flavor)
-    if (sys host | get name) == "Darwin" {
-        ^sed -i '' $'s|color_theme = .*|color_theme = "($env.HOME)/.config/btop/themes/catppuccin_($f).theme"|' $"($env.HOME)/.config/btop/btop.conf"
-    } else {
-        ^sed -i $'s|color_theme = .*|color_theme = "($env.HOME)/.config/btop/themes/catppuccin_($f).theme"|' $"($env.HOME)/.config/btop/btop.conf"
-    }
-    ^btop ...$args
-}
 
-# ── zoxide ────────────────────────────────────
-source ~/.cache/zoxide/init.nu
+def --wrapped bt [...args] { ^btop ...$args }

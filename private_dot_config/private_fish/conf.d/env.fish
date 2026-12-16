@@ -19,10 +19,10 @@ set -gx PNPM_STORE_DIR $XDG_DATA_HOME/pnpm/store
 fish_add_path $PNPM_HOME
 
 # ── Docker ────────────────────────────────────────────────
-set -gx DOCKER_CONFIG $XDG_CONFIG_HOME/docker
+test -d "$XDG_CONFIG_HOME/docker"; and set -gx DOCKER_CONFIG $XDG_CONFIG_HOME/docker
 
 # ── GnuPG ─────────────────────────────────────────────────
-set -gx GNUPGHOME $XDG_DATA_HOME/gnupg
+test -d "$XDG_DATA_HOME/gnupg"; and set -gx GNUPGHOME $XDG_DATA_HOME/gnupg
 
 # ── History / State ───────────────────────────────────────
 set -gx LESSHISTFILE $XDG_STATE_HOME/less/history
@@ -32,6 +32,3 @@ set -gx CONDARC $XDG_CONFIG_HOME/conda/condarc
 
 # ── Matplotlib ────────────────────────────────────────────
 set -gx MPLCONFIGDIR $XDG_CONFIG_HOME/matplotlib
-
-# ── Claude Code ───────────────────────────────────────────
-set -gx CLAUDE_AUTOCOMPACT_PCT_OVERRIDE 70

@@ -1,18 +1,11 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
 # Plain prompt — NO Nerd Font, NO Powerline symbols
-# Pure ASCII/Unicode for terminals without special fonts
+# ASCII prompt labels for terminals without special fonts
 
-format = """
-$os\
-${env_var.STARSHIP_SHELL_DISPLAY}\
- $username$hostname$sudo\
- $directory\
- $git_branch$git_status$git_state\
- $c$rust$golang$nodejs$python$lua\
- $docker_context$package$gcloud\
-$line_break$character\
-"""
+format = '$os${env_var.STARSHIP_SHELL_DISPLAY} $username$hostname$sudo $directory $git_branch$git_status$git_state $c$rust$golang$nodejs$python$lua $docker_context$package$gcloud$line_break$character'
+
+continuation_prompt = '[. ](dimmed)'
 
 right_format = """
 $status$jobs $cmd_duration $time\
@@ -35,17 +28,8 @@ color_magenta = '#b16286'
 
 [os]
 disabled = false
-format = '[$symbol]($style)'
+format = '[$name]($style)'
 style = "bold color_magenta"
-
-[os.symbols]
-Macos = "mac"
-Windows = "win"
-Ubuntu = "ubu"
-Linux = "lnx"
-Fedora = "fed"
-Arch = "arc"
-Debian = "deb"
 
 [env_var.STARSHIP_SHELL_DISPLAY]
 format = '[$env_value](color_magenta)'
@@ -58,7 +42,6 @@ format = '[$user](bold color_orange)'
 ssh_only = true
 ssh_symbol = "@"
 format = '[$ssh_symbol$hostname](bold color_orange)'
-aliases = { "192.168.1.77" = "4090" }
 
 [sudo]
 disabled = false
@@ -76,6 +59,7 @@ style = "bold color_yellow"
 
 [git_branch]
 truncation_length = 30
+truncation_symbol = "..."
 symbol = ""
 format = '[$branch](color_aqua)'
 
@@ -140,7 +124,13 @@ format = '[$symbol$account](color_bg3) '
 
 [status]
 disabled = false
-format = '[$symbol$status](bold red) '
+format = '[exit:$status( $signal_name)]($style) '
+style = 'bold red'
+success_style = 'color_aqua'
+pipestatus = true
+pipestatus_format = '[pipe:$pipestatus]($style) '
+pipestatus_segment_format = '[$status( $signal_name)]($style)'
+pipestatus_separator = ' | '
 
 [jobs]
 disabled = false
@@ -164,3 +154,6 @@ disabled = false
 success_symbol = '[>](bold color_aqua)'
 error_symbol = '[>](bold color_red)'
 vimcmd_symbol = '[<](bold color_aqua)'
+vimcmd_replace_one_symbol = '[<](bold color_purple)'
+vimcmd_replace_symbol = '[<](bold color_purple)'
+vimcmd_visual_symbol = '[<](bold color_yellow)'

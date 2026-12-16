@@ -1,132 +1,46 @@
-.config/fish/fish_variables
+# This source tree only deploys to Linux servers.
+README.md
 **/.DS_Store
 **/*.bak
 **/*.backup
 **/*.log
-**/conversations
-**/prompts
 .config/tmux/plugins
-.claude/cache
-.claude/sessions
-.claude/projects
-.claude/plans
-.claude/history.jsonl
-.claude/settings.local.json
-.claude/backups
-.claude/debug
-.claude/file-history
-.claude/image-cache
-.claude/paste-cache
-.claude/shell-snapshots
-.claude/chrome
-.claude/plugins
-.claude/session-env
-.claude/double-shot-latte
-.claude/security_warnings_state_*
-
-# ── Conditional: skip configs if software not installed ──
-
-# Terminals
-{{ if not (lookPath "ghostty") }}
-.config/ghostty/**
+{{ if or (ne .chezmoi.os "linux") (env "WSL_DISTRO_NAME") }}
+**
+{{ else }}
+{{ if not (lookPath "zsh") }}
+.zshrc
+.zprofile
+.zshenv
 {{ end }}
-{{ if not (lookPath "wezterm") }}
-.config/wezterm/**
-{{ end }}
-{{ if not (lookPath "alacritty") }}
-.config/alacritty/**
-{{ end }}
-
-# Editors
-{{ if not (lookPath "nvim") }}
-.config/nvim/**
-{{ end }}
-{{ if not (lookPath "hx") }}
-.config/helix/**
-{{ end }}
-{{ if not (lookPath "zed") }}
-.config/zed/**
-{{ end }}
-
-# Shell tools
 {{ if not (lookPath "starship") }}
+.config/starship*
 .config/starship/**
-.config/starship.toml
-.config/starship-compact.toml
-.config/starship-plain.toml
-{{ end }}
-{{ if not (lookPath "fish") }}
-.config/fish/**
-{{ end }}
-{{ if not (lookPath "nu") }}
-.config/nushell/**
-{{ end }}
-{{ if not (lookPath "tmux") }}
-.config/tmux/**
-{{ end }}
-{{ if not (lookPath "zellij") }}
-.config/zellij/**
-{{ end }}
-
-# TUI tools
-{{ if not (lookPath "lazygit") }}
-.config/lazygit/**
-{{ end }}
-{{ if not (lookPath "lazydocker") }}
-.config/lazydocker/**
-{{ end }}
-{{ if not (lookPath "yazi") }}
-.config/yazi/**
-{{ end }}
-{{ if not (lookPath "btop") }}
-.config/btop/**
-{{ end }}
-
-# Dev tools
-{{ if not (lookPath "gh") }}
-.config/gh/**
 {{ end }}
 {{ if not (lookPath "git") }}
+.config/git
 .config/git/**
 {{ end }}
-{{ if not (lookPath "conda") }}
-.config/conda/**
-{{ end }}
 {{ if not (lookPath "mvn") }}
+.config/maven
 .config/maven/**
 {{ end }}
-
-# Claude Code
-{{ if not (lookPath "claude") }}
-.claude/**
+{{ if not (lookPath "hx") }}
+.config/helix
+.config/helix/**
 {{ end }}
-
-# macOS only
-{{ if ne .chezmoi.os "darwin" }}
-Library/**
-.local/bin/catppuccin-watcher
-.local/bin/catppuccin-watcher.swift
+{{ if not (lookPath "nu") }}
+.config/nushell
+.config/nushell/**
 {{ end }}
-
-# Windows only
-{{ if ne .chezmoi.os "windows" }}
-.local/bin/op-ssh-sign.cmd
-.local/bin/sync-dotfiles.ps1
+{{ range $name := list "btop" "conda" "fish" "gh" "lazydocker" "lazygit" "nvim" "tmux" "yazi" "zellij" }}
+{{ if not (lookPath $name) }}
+.config/{{ $name }}
+.config/{{ $name }}/**
 {{ end }}
-
-# Linux only
-{{ if ne .chezmoi.os "linux" }}
-.local/bin/op
-.local/bin/op-ssh-sign-wsl
-.local/bin/tailscale
 {{ end }}
-
-# Rime (macOS input method)
-{{ if ne .chezmoi.os "darwin" }}
-{{ else if not (stat (joinPath .chezmoi.homeDir "Library/Rime")) }}
-Library/Rime/**
+{{ if not (and (lookPath "ssh") (index . "manageSSH")) }}
+.ssh
+.ssh/**
 {{ end }}
-
-# Package lists (reference only, not deployed)
-Brewfile
-Masfile
+{{ end }}

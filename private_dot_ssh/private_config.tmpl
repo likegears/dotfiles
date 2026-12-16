@@ -1,84 +1,10 @@
-{{- $isWSL := ne (env "WSL_DISTRO_NAME") "" -}}
-{{- $useLinuxAgent := and (eq .chezmoi.os "linux") (not $isWSL) -}}
-{{ if eq .chezmoi.os "darwin" }}
-Include ~/.orbstack/ssh/config
-{{ end }}
-# ── Git Hosting ──────────────────────────────
-
-Host github.com
-	User git
-	IdentityFile ~/.local/share/ssh/1password/jhkfyppiwejxno2dxq6ppck25e.pub
-{{ if eq .chezmoi.os "darwin" }}	IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"{{ else if $useLinuxAgent }}	IdentityAgent "~/.1password/agent.sock"{{ end }}
-
-Host gitea.likegears.com
-	User git
-	Port 33233
-	IdentityFile ~/.local/share/ssh/1password/dm5cz4tpjemtqbyk4hylgeachi.pub
-{{ if eq .chezmoi.os "darwin" }}	IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"{{ else if $useLinuxAgent }}	IdentityAgent "~/.1password/agent.sock"{{ end }}
-
-# ── Servers ──────────────────────────────────
-
-Host 77
-	User long
-	HostName 192.168.1.77
-	Port 22
-	IdentityFile ~/.local/share/ssh/1password/j3dy2wtgzk7siko3plyovbmto4.pub
-	ForwardAgent yes
-{{ if eq .chezmoi.os "darwin" }}	IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"{{ else if $useLinuxAgent }}	IdentityAgent "~/.1password/agent.sock"{{ end }}
-
-Host ai
-	User long
-	HostName 192.168.1.129
-	Port 22
-	IdentityFile ~/.local/share/ssh/1password/j3dy2wtgzk7siko3plyovbmto4.pub
-{{ if eq .chezmoi.os "darwin" }}	IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"{{ else if $useLinuxAgent }}	IdentityAgent "~/.1password/agent.sock"{{ end }}
-	ForwardAgent yes
-
-Host 192.168.1.129
-	User long
-	HostName 192.168.1.129
-	Port 22
-	IdentityFile ~/.local/share/ssh/1password/j3dy2wtgzk7siko3plyovbmto4.pub
-{{ if eq .chezmoi.os "darwin" }}	IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"{{ else if $useLinuxAgent }}	IdentityAgent "~/.1password/agent.sock"{{ end }}
-	ForwardAgent yes
-
-Host rootai
-	User root
-	HostName 192.168.1.129
-	Port 22
-	IdentityFile ~/.local/share/ssh/1password/j3dy2wtgzk7siko3plyovbmto4.pub
-{{ if eq .chezmoi.os "darwin" }}	IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"{{ else if $useLinuxAgent }}	IdentityAgent "~/.1password/agent.sock"{{ end }}
-	ForwardAgent yes
-
-Host hkdmit
-	User root
-	HostName 103.117.101.44
-	IdentityFile ~/.local/share/ssh/1password/uv7tkrd6jgfkbmiohksbyavg4u.pub
-{{ if eq .chezmoi.os "darwin" }}	IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"{{ else if $useLinuxAgent }}	IdentityAgent "~/.1password/agent.sock"{{ end }}
-
-Host Macmini
-	User gears
-	HostName 192.168.0.69
-	IdentityFile ~/.local/share/ssh/1password/tsist5cht2hiqxhp6dcl5svjvy.pub
-{{ if eq .chezmoi.os "darwin" }}	IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"{{ else if $useLinuxAgent }}	IdentityAgent "~/.1password/agent.sock"{{ end }}
-
-Host 192.168.1.88
-	User git
-	PreferredAuthentications publickey
-	IdentitiesOnly yes
-	IdentityFile ~/.local/share/ssh/1password/2wldcbuyhiehbojkwbiuibkpcy.pub
-{{ if eq .chezmoi.os "darwin" }}	IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"{{ else if $useLinuxAgent }}	IdentityAgent "~/.1password/agent.sock"{{ end }}
-
-Host openclaw
-	User root
-	HostName 192.168.1.191
-	PreferredAuthentications password
-	IdentitiesOnly yes
-
-# ── Default (fallback) ──────────────────────
-Host *
-{{ if and (ne .chezmoi.os "windows") (not $isWSL) }}	IdentityAgent none
-{{ end }}
-	IdentitiesOnly yes
-	ServerAliveInterval 30
-	ServerAliveCountMax 10
+{{- if not (env "OP_SERVICE_ACCOUNT_TOKEN") -}}
+{{- fail "manageSSH requires a 1Password service account with read access to the SSH note" -}}
+{{- end -}}
+{{- $config := onepasswordRead "op://Agent-Vault/chezmoi-server-ssh/notesPlain" | trim -}}
+{{- if not $config -}}{{ fail "Empty SSH configuration in 1Password" }}{{- end -}}
+{{- $agent := "" -}}
+{{- if stat (joinPath .chezmoi.homeDir ".1password/agent.sock") -}}
+{{- $agent = "\tIdentityAgent \"~/.1password/agent.sock\"" -}}
+{{- end -}}
+{{ $config | replace "# @optional-1password-agent" $agent }}

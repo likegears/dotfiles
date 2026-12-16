@@ -1,213 +1,37 @@
-# Dotfiles (chezmoi)
+# Linux 服务器个人配置
 
-Cross-platform dotfiles managed by [chezmoi](https://chezmoi.io). Supports **macOS** (primary), **WSL/Linux**, and partial **Windows** with native terminal/SSH support plus WSL integration.
+本仓库用于普通 Linux 用户的终端环境。Mac 只编辑源码，个人设置由独立的 nix-darwin 和 Home Manager 仓库管理。非 Linux 主机忽略全部目标，仓库说明不会写入主目录。
 
-## Setup
+## 新服务器
 
-### New Machine (macOS / WSL / Linux)
+在目标用户下安装 chezmoi，使用仓库地址初始化。先检查差异，确认不会覆盖主机现有的 Shell 和 Git 设置，再应用。
 
-```bash
-# 1. Install chezmoi + apply dotfiles
-sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply likegears
-
-# 2. Install packages (macOS only)
-brew bundle install --file=~/.local/share/chezmoi/Brewfile
-
-# 3. Install App Store apps (macOS only)
-awk '{print $1}' ~/.local/share/chezmoi/Masfile | xargs mas install
+```sh
+chezmoi init "$DOTFILES_REPO"
+chezmoi managed
+chezmoi diff
+chezmoi apply
+chezmoi verify
 ```
 
-### Windows Host + WSL
+已有服务器可用 `chezmoi git -- pull --ff-only` 更新源目录，查看 `chezmoi diff` 后运行 `chezmoi apply`。配置按目标机的命令检测结果选择，安装新的工具后重新应用即可。不会自动安装软件、配置系统服务或分发密钥。
 
-```powershell
-# Windows host only
-chezmoi init --apply likegears
+## 主机差异
 
-# Windows host + one WSL distro
-~/.local/bin/sync-dotfiles.ps1
-```
+- Bash 是基础环境。Zsh、Fish、Nushell、tmux、Starship、Neovim、Helix、Yazi 等按需启用。
+- Git 读取本机 chezmoi 配置的 `[data]` 中的 `name`、`email` 和 `signingkey`。签名仍开启。签名公钥与可用的签名程序要在主机单独配置，主机覆盖项放在 `~/.config/git/config.local`。
+- 默认跳过 SSH 配置，不需要 1Password。主机地址、跳板、密钥路径保存在 1Password 的安全笔记中。Git 只保存引用，私钥不参与同步。
+- 已有的 `SSH_AUTH_SOCK` 保持不变。无须安装 1Password 桌面应用。不要把凭据、私钥或环境变量文件加入 Git。
+- 不自动删除以前部署的桌面文件。旧版本用户应先检查本机文件，再自行清理无用项。
 
-Notes:
+## 可选的 SSH 同步
 
-- `sync-dotfiles.ps1` updates the Windows host first, then updates one WSL distro.
-- If you have multiple distros, set `WEZTERM_WSL_DISTRO` or pass `-WslDistro`.
-- The WSL distro must have a normal default user, plus `git` and `curl` installed.
-- `sync-dotfiles.ps1` repairs missing WSL interop registration on systemd-based distros before syncing.
-- In WSL, `~/.local/bin/op` and `~/.local/bin/tailscale` call the Windows `op.exe` and `tailscale.exe` when available.
-- In WSL, Git uses `ssh.exe` and a WSL-side `op-ssh-sign-wsl` wrapper so signing/auth flows through the Windows 1Password app.
-- Windows should have the 1Password desktop app, the 1Password CLI (`op.exe`), and Tailscale installed.
+只在可信服务器上使用。先备份 `~/.ssh/config`，安装 `op`，并确认运行 chezmoi 的进程能通过 `OP_SERVICE_ACCOUNT_TOKEN` 读取 `op://Agent-Vault/chezmoi-server-ssh/notesPlain`。仅为该次调用提供令牌，不要放进启动文件或 Git。没有合适的只读权限时保持默认关闭。
 
-### Daily Operations
+在本机 chezmoi 配置的 `[data]` 下设置 `manageSSH = true`。已有配置还需确认 `[onepassword]` 下有 `mode = "service"`。先用 `chezmoi status` 确认变更，再执行 `chezmoi apply`。`diff` 会显示渲染后的主机信息，避免把输出写入共享日志。读取失败或笔记为空时模板会报错。生成的 `~/.ssh/config` 仅当前用户可读写，单机覆盖放在 `~/.ssh/config.local`。
 
-```bash
-chezmoi apply                     # Sync all configs to $HOME
-chezmoi apply ~/.config/ghostty   # Sync single module
-chezmoi diff                      # Preview pending changes
-chezmoi add ~/.config/ghostty     # Capture local edits to source
-chezmoi re-add                    # Re-add all changed managed files
-```
+修改共享主机时直接更新安全笔记。模板仅在本机有 1Password agent 套接字时，才把笔记中的 `# @optional-1password-agent` 替换为对应的 `IdentityAgent` 指令。默认不转发 SSH agent。
 
-## Cross-Platform Strategy
+## 发布
 
-| Layer | Mechanism | Files |
-|-------|-----------|-------|
-| **Static configs** | chezmoi templates (`.tmpl`) | ssh/config, git/config, btop.conf |
-| **Shell RCs** | Runtime `$OSTYPE` / `uname` checks | zshrc, bashrc, fish, nushell |
-| **macOS-only files** | `.chezmoiignore` with `{{ .chezmoi.os }}` | Library/, LaunchAgents, Rime |
-| **Software detection** | `lookPath` in `.chezmoiignore` | Skip configs for uninstalled tools |
-
-### What changes per platform
-
-| Item | macOS | WSL / Linux |
-|------|-------|-------------|
-| 1Password SSH socket | `~/Library/Group Containers/.../agent.sock` | `~/.1password/agent.sock` |
-| Git signing program | `/Applications/1Password.app/.../op-ssh-sign` | `/opt/1Password/op-ssh-sign` |
-| Homebrew | `/opt/homebrew/bin/brew` | `/home/linuxbrew/.linuxbrew/bin/brew` or system |
-| Theme detection | `defaults read -g AppleInterfaceStyle` | Defaults to "frappe" (dark) |
-| LaunchAgents, Rime | Deployed | Skipped via `.chezmoiignore` |
-
-### Windows notes
-
-- Native Windows keeps the same XDG-style layout under `~/.config`, `~/.local/share`, and `~/.local/bin`.
-- SSH uses Windows OpenSSH with the 1Password system agent, so `SSH_AUTH_SOCK` is left unset on Windows shells.
-- Git SSH signing uses `~/.local/bin/op-ssh-sign.cmd`, which locates `op-ssh-sign.exe` dynamically per machine.
-- WezTerm auto-discovers WSL domains on Windows. Set `WEZTERM_WSL_DISTRO` if you want a specific distro to be the default.
-- In WSL, Git uses `ssh.exe` and `~/.local/bin/op-ssh-sign-wsl` so Windows 1Password can serve both environments.
-- In WSL, `op` and `tailscale` prefer the Windows-side executables and fall back to native Linux installs when needed.
-
-## Modules
-
-### Terminals
-
-| Module | Path | Template |
-|--------|------|----------|
-| Ghostty | `~/.config/ghostty` | plain |
-| WezTerm | `~/.config/wezterm` | plain (runtime `find_shell()` for cross-platform) |
-| Alacritty | `~/.config/alacritty` | plain |
-
-### Editors
-
-| Module | Path |
-|--------|------|
-| Neovim (LazyVim) | `~/.config/nvim` |
-| Helix | `~/.config/helix` |
-| Zed | `~/.config/zed` |
-
-### Shells & Prompt
-
-| Module | Files | Cross-platform |
-|--------|-------|----------------|
-| Zsh | `.zshrc`, `.zshenv`, `.zprofile` | `$OSTYPE` guards for macOS-specific code |
-| Bash | `.bashrc`, `.bash_profile`, `.profile` | Same `$OSTYPE` guards |
-| Fish | `~/.config/fish` | `uname` guards |
-| Nushell | `~/.config/nushell` | `sys host` guards |
-| Starship | `starship.toml`, `starship-compact.toml`, `starship-plain.toml` | Auto font detection per terminal |
-
-### Multiplexers
-
-| Module | Path |
-|--------|------|
-| tmux | `~/.config/tmux` (plugins via TPM, not chezmoi) |
-| Zellij | `~/.config/zellij` |
-
-### TUI Tools
-
-| Module | Path |
-|--------|------|
-| lazygit | `~/.config/lazygit` |
-| lazydocker | `~/.config/lazydocker` |
-| Yazi | `~/.config/yazi` |
-| btop | `~/.config/btop` (template: `{{ .chezmoi.homeDir }}` for theme path) |
-
-### Dev & Security
-
-| Module | Path | Template |
-|--------|------|----------|
-| Git | `~/.config/git` | `.tmpl` (gpg.ssh.program per OS) |
-| SSH | `~/.ssh` | `.tmpl` (IdentityAgent per OS, OrbStack macOS-only) |
-| GitHub CLI | `~/.config/gh` | plain |
-
-### AI Coding Tools
-
-| Module | Path | Contents |
-|--------|------|----------|
-| Claude Code | `~/.claude` | settings, agents, skills, commands, statusline |
-| Codex skills | `~/.claude/skills/codex-*.md` | review, brainstorm, debug, implement (CLI-based) |
-| Codex commands | `~/.claude/commands/codex-*.md` | Slash commands: `/codex-review`, `/codex-brainstorm`, etc. |
-
-### macOS Only
-
-| Module | Path | Ignored on Linux |
-|--------|------|-----------------|
-| LaunchAgents | `~/Library/LaunchAgents` | Yes |
-| Rime (Squirrel) | `~/Library/Rime` | Yes |
-| catppuccin-watcher | `~/.local/bin/catppuccin-watcher*` | Yes |
-| daily-maintenance | `~/.local/bin/daily-maintenance` | Runs but macOS-specific tasks skipped |
-
-### Scripts
-
-| Script | Path | Purpose |
-|--------|------|---------|
-| daily-maintenance | `~/.local/bin/daily-maintenance` | brew/mas upgrade, Brewfile export, bookmark sync, chezmoi auto-push |
-| vivaldi_to_safari | `~/Scripts/vivaldi_to_safari.py` | Sync Vivaldi bookmarks to Safari |
-| theme-switch | `~/.local/bin/theme-switch` | Manual Catppuccin theme toggle |
-
-### Package Lists (reference, not deployed)
-
-| File | Generated by | Purpose |
-|------|-------------|---------|
-| `Brewfile` | `brew bundle dump` | Restore all Homebrew packages |
-| `Masfile` | `mas list` | Restore all App Store apps |
-
-Auto-exported daily by `daily-maintenance` and committed to git.
-
-## Theme System (Catppuccin)
-
-All tools auto-switch between **Frappe** (dark) and **Latte** (light) based on macOS appearance. On Linux, defaults to Frappe.
-
-| Tool | Mechanism |
-|------|-----------|
-| Ghostty | Built-in `dark:/light:` theme syntax |
-| Yazi, Neovim | Terminal background detection (OSC) |
-| tmux | `client-focus-in` hook |
-| fzf | `FZF_DEFAULT_OPTS` set at shell startup |
-| CotEditor, Helix, btop | LaunchAgent (`catppuccin-watcher`) |
-| lazygit, lazydocker | Shell wrapper functions (`lg`, `lzd`) |
-| Zellij | Shell wrapper function (`zj`) |
-| Alacritty | `theme-switch.sh` |
-
-## Automation (daily-maintenance)
-
-Runs daily at 9:00 via LaunchAgent `com.user.daily-maintenance.plist`:
-
-```
-1. brew update & upgrade (formulae + casks individually with timeout)
-2. mas upgrade (App Store)
-3. Export Brewfile + Masfile to chezmoi source
-4. Sync Vivaldi bookmarks → Safari
-5. Auto git commit & push chezmoi changes to origin + gitea
-```
-
-## Template Files
-
-These files use chezmoi Go templates (`{{ }}`) for per-OS values:
-
-| File | Templated values |
-|------|-----------------|
-| `.ssh/config` | `IdentityAgent` path, OrbStack include |
-| `.config/git/config` | `gpg.ssh.program` path |
-| `.config/btop/btop.conf` | `color_theme` absolute path |
-| `.config/env.secrets` | 1Password secret references |
-| `.config/nushell/env.secrets.nu` | 1Password secret references |
-| `run_once_macos_defaults.sh` | macOS system preferences (runs once) |
-
-## Secrets
-
-Managed via 1Password CLI (`op`). Template files (`.tmpl`) use `onepasswordRead` to fetch secrets at `chezmoi apply` time. Secrets are never committed to git.
-
-## Remotes
-
-| Remote | URL |
-|--------|-----|
-| origin | `git@github.com:likegears/dotfiles.git` |
-| gitea | `ssh://git@gitea.likegears.com:33233/likegears/dotfiles.git` |
+在维护端审阅并提交源码，按需分别同步到 origin 和 gitea。服务器只从选定的一个上游拉取。Mac 的每周维护任务不触碰此仓库。
