@@ -7,7 +7,7 @@
 在目标用户下安装 chezmoi，使用仓库地址初始化。先检查差异，确认不会覆盖主机现有的 Shell 和 Git 设置，再应用。
 
 ```sh
-chezmoi init "$DOTFILES_REPO"
+chezmoi init https://github.com/likegears/dotfiles.git
 chezmoi managed
 chezmoi diff
 chezmoi apply
@@ -34,4 +34,4 @@ chezmoi verify
 
 ## 发布
 
-在维护端审阅并提交源码，按需分别同步到 origin 和 gitea。服务器只从选定的一个上游拉取。Mac 的每周维护任务不触碰此仓库。
+在维护端审阅并提交源码后，推送到 GitHub 的 `origin/main`。服务器从同一仓库拉取。Mac 的每周维护任务不触碰此仓库。
